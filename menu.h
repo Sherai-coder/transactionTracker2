@@ -12,8 +12,11 @@ enum class MainMenuOption
     CalculateProcentOfEachExpenses,
     ModifyTransaction,
     RemoveTransaction,
-    Exit,
-    CalculateProcentTemplate
+    CalculateProcentOf,
+    MonthlyReport,
+    ComparisonOfTwoMonths,
+    Exit
+
 };
 
 enum class FindTransactionBy
@@ -37,6 +40,29 @@ enum class MakeCalculationsOf
 {
     HighestExpenses=1,
     CurrentBalance,
+    Exit
+};
+enum class CalculateWhat
+{
+    Income=1,
+    Expenses,
+    Exit
+};
+
+enum class ProcentOfIncome
+{
+    Work=1,
+    Business,
+    Exit
+
+};
+enum class ProcentOfExpenses
+{
+    Car=1,
+    Home,
+    Holiday,
+    Gym,
+    Other,
     Exit
 };
 
@@ -81,4 +107,9 @@ public:
     void calculateProcentOfEachExpensesMenu();
     void modifyTransactionMenu();
     void removeTransactionMenu();
+    void calculateProcentOfMenu();
+    void incomeMenu();
+    void expensesMenu();
+    void monthlyReportMenu();
+    void comparisonOfTwoMonthsMenu();
 };

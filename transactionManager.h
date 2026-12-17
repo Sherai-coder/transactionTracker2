@@ -6,6 +6,29 @@
 #include <algorithm>
 #include <numeric>
 
+struct MonthlyReport
+{
+    double income =0.0;
+    double expenses=0.0;
+    double balance=0.0;
+    std::optional<Category> mostExpensiveCategory;
+    int numberOfTransactions=0;
+};
+
+struct MonthComparison
+{
+    MonthlyReport firstMonth;
+    MonthlyReport secondMonth;
+
+    double incomeDiffrence=0.0;
+    double expensesDiffrence=0.0;
+    double balanceDiffrence=0.0;
+
+    std::optional<double> incomePrecentageChange=std::nullopt;
+    std::optional<double> expensesPrecentageChange=std::nullopt;
+    std::optional<double> balancePrecentageChange=std::nullopt;
+};
+
 struct invalidTransactionRecord
 {
     std::string data;
@@ -23,7 +46,7 @@ class TransactionManager
 {
     std::vector<Transaction> transactions;
     std::vector<invalidTransactionRecord> invalidRecords;
-    int nextId;
+    int nextId=1;
 public:
     std::optional<Transaction> createTransaction(int id, double amount, TransactionType type, Category category,const std::string& description, Date date);
     bool addTransaction(double amount,TransactionType type, Category category,const std::string& description, Date date);
@@ -47,6 +70,40 @@ public:
     std::vector<Transaction> showTransactionsByAmount(double amount) const;
     std::vector<Transaction> showTransactionsByType(TransactionType type) const;
     std::vector<Transaction> showTransactionsByCategory(Category category) const;
+
+    ///////////////////// SORT TRANSACTION BY DATE //////////////////////////
+    template <typename SortWhich>
+    std::vector<const Transaction*> sortTransactionsByDate(SortWhich sortwhich) const;
+    std::vector<const Transaction*> sortAllTransactionsDate() const;
+    std::vector<const Transaction*> sortIncomeTransactionByDate() const;
+    std::vector<const Transaction*> sortExpensesTransactionByDate() const;
+
+
+
+    ///////////////// MONTHLY FINANCE REPORT ////////////////////
+    MonthlyReport monthFinanceReport(int month, int year) const;
+    bool isThereAnyTransactions(int month,int year) const;
+    double countMonthlyIncome(int month, int year) const;
+    double countMonthlyExpenses(int month, int year) const;
+    std::optional<Category> mostExpensiveCategoryFromPeriod(int month, int year) const;
+    int countNumberOfTransactions(int month, int year) const;
+   /* template <typename CalculateCategoryAmount>
+    double calculateCategoryAmount(std::vector<const Transaction*> expensesTransactions,CalculateCategoryAmount CCA) const;*/
+    double calculateCategoryAmount(std::vector<const Transaction*> expensesTransactions,Category category) const;
+
+
+    //////////////////// MONTHLY FINANCE COMPARISON///////////////////
+    MonthComparison compareOfTwoMonths(MonthlyReport& firstMonth, MonthlyReport& secondMonth) const;
+    double countChangeOf(double firstAmount, double secondAmount) const;
+    int countPrecentageChangeOf(double firstAmount, double secondAmount) const;
+
+
+
+    //////////// SORT INCOME TRANSACTION BY ///////////////////
+    template <typename SortWhich, typename SortHow>
+    std::vector<const Transaction*> sortedBy(SortWhich sortwhich,SortHow sorthow) const;
+    std::vector<const Transaction*> sortIncomeTransactionByAmount() const;
+    std::vector<const Transaction*> sortIncomeTransactionById() const;
 
     ///////////// Calculation//////////////
     double showHighestExpense() const;
@@ -112,6 +169,7 @@ public:
     bool saveToFile();
     bool loadFromFile();
     void addInvalidRecord(const std::string& line,const  std::string& reason);
+    std::size_t checkInvalidRecords() const;
 
 };
 
@@ -177,4 +235,74 @@ double TransactionManager::calculateAmount(CalculateWhat calculatewhat) const
         return 0.0;
     }
     return accumulate(transactions.cbegin(), transactions.cend(), 0.0,calculatewhat);
+}
+
+
+/*template <typename CalculateCategoryAmount>
+double TransactionManager::calculateCategoryAmount(std::vector<const Transaction*> expensesTransactions,CalculateCategoryAmount CCA) const
+{
+    if(expensesTransactions.empty())
+    {
+        return 0.0;
+    }
+    return accumulate(expensesTransactions.begin(), expensesTransactions.end(), 0.0, CCA);
+}*/
+
+template <typename SortWhich,typename SortHow>
+std::vector<const Transaction*> TransactionManager::sortedBy(SortWhich sortwhich,SortHow sorthow) const
+{
+    std::vector<const Transaction*> result;
+    if(transactions.empty())
+    {
+        return result;
+    }
+    for (const Transaction& transaction : transactions)
+    {
+        if(sortwhich(transaction))
+        {
+            const Transaction* wsk = &transaction;
+            result.push_back(wsk);
+        }
+    }
+    if(result.empty())
+    {
+        return result;
+    }
+    sort(result.begin(), result.end(),sorthow);
+    return result;
+}
+
+
+template <typename SortWhich>
+std::vector<const Transaction*> TransactionManager::sortTransactionsByDate(SortWhich sortwhich) const
+{
+    std::vector<const Transaction*> sortedDate;
+    if(transactions.empty())
+    {
+        return sortedDate;
+    }
+    for (const Transaction& transaction : transactions)
+    {
+        if(sortwhich(transaction))
+        {
+            sortedDate.push_back(&transaction);
+        }
+    }
+    if(sortedDate.empty())
+    {
+        return sortedDate;
+    }
+    sort (sortedDate.begin(), sortedDate.end(), [] (const Transaction* transactionA, const Transaction* transactionB)
+    {
+        if (transactionA->getYear()!=transactionB->getYear())
+        {
+            return transactionA->getYear()<transactionB->getYear();
+        }
+        else if(transactionA->getMonth()!=transactionB->getMonth())
+        {
+            return transactionA->getMonth()<transactionB->getMonth();
+        }
+        return transactionA->getDay()<transactionB->getDay();
+    });
+    return sortedDate;
 }

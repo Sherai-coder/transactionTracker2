@@ -86,16 +86,239 @@ std::vector<Transaction>::iterator TransactionManager::findTransactionByCategory
         return transaction.getCategory()==category;
     });
 }
-/*std::vector<Transaction>::iterator TransactionManager::findTransactionByDate(const std::string& dateStr)
+
+
+//////////////////////////// SORT TRANSACTIONS BY DATE ///////////////////////////////////////////////
+std::vector<const Transaction*> TransactionManager::sortAllTransactionsDate() const
 {
-    return findTransactionBy([&dateStr] (Transaction& transaction)
+    return sortTransactionsByDate([] (const Transaction& transaction)
     {
-        return transaction.getDateStr()==dateStr;
+        return ((transaction.getType()==TransactionType::income) || (transaction.getType()==TransactionType::expenses));
     });
-}*/
+}
+std::vector<const Transaction*> TransactionManager::sortIncomeTransactionByDate() const
+{
+    return sortTransactionsByDate([](const Transaction& transaction)
+    {
+        return transaction.getType()==TransactionType::income;
+    });
+}
+std::vector<const Transaction*> TransactionManager::sortExpensesTransactionByDate() const
+{
+    return sortTransactionsByDate([](const Transaction& transaction)
+    {
+        return transaction.getType()==TransactionType::expenses;
+    });
+}
 
-///////////////////////////     END   ///////////////////////////////////////
+///////////////// MONTHLY FINANCE REPORT ////////////////////
+MonthlyReport TransactionManager::monthFinanceReport(int month, int year) const
+{
+    MonthlyReport report;
+    if(transactions.empty() || (!isThereAnyTransactions(month,year)))
+    {
+        return report;
+    }
+    report.income = countMonthlyIncome(month,year);
+    report.expenses=countMonthlyExpenses(month,year);
+    report.balance=report.income-report.expenses;
+    auto it = mostExpensiveCategoryFromPeriod(month,year);
+    if(it)
+    {
+        report.mostExpensiveCategory=(*it);
+    }
+    report.numberOfTransactions=countNumberOfTransactions(month,year);
+    return report;
+}
 
+bool TransactionManager::isThereAnyTransactions(int month,int year) const
+{
+    bool check=false;
+    for (const Transaction& transaction : transactions)
+    {
+        if(transaction.getMonth()==month && transaction.getYear()==year)
+        {
+            check=true;
+            break;
+        }
+    }
+    return check;
+}
+
+double TransactionManager::countMonthlyIncome(int month, int year) const
+{
+    return accumulate(transactions.begin(), transactions.end(), 0.0, [&month,&year] (double total, const Transaction& transaction)
+    {
+        if(transaction.getYear()==year && transaction.getMonth()==month && transaction.getType()==TransactionType::income)
+        {
+            return total+transaction.getAmount();
+        }
+        return total;
+    });
+}
+double TransactionManager::countMonthlyExpenses(int month, int year) const
+{
+    return accumulate(transactions.begin(), transactions.end(), 0.0, [&month,&year] (double total, const Transaction& transaction)
+    {
+        if(transaction.getYear()==year && transaction.getMonth()==month && transaction.getType()==TransactionType::expenses)
+        {
+            return total+transaction.getAmount();
+        }
+        return total;
+    });
+}
+std::optional<Category> TransactionManager::mostExpensiveCategoryFromPeriod(int month, int year) const
+{
+    std::vector<const Transaction*> expensesTransactions;
+    if(transactions.empty())
+    {
+        return std::nullopt;
+    }
+    for (const Transaction& transaction : transactions)
+    {
+        if(transaction.getMonth()==month && transaction.getYear()==year)
+        {
+            if(transaction.getType()==TransactionType::expenses)
+            {
+                const Transaction* transactionPointer = &transaction;
+                expensesTransactions.push_back(transactionPointer);
+            }
+        }
+    }
+    if(expensesTransactions.empty())
+    {
+        return std::nullopt;
+    }
+    std::optional<Category> mostExpensive;
+    double maks=calculateCategoryAmount(expensesTransactions,Category::food);
+    if(maks>0)
+    {
+        mostExpensive=Category::food;
+    }
+    double carAmount = calculateCategoryAmount(expensesTransactions,Category::car);
+    if(maks<=carAmount)
+    {
+        maks=carAmount;
+        mostExpensive=Category::car;
+    }
+    double homeAmount = calculateCategoryAmount(expensesTransactions,Category::home);
+    if(maks<=homeAmount)
+    {
+        maks = homeAmount;
+        mostExpensive=Category::home;
+    }
+    double holidayAmount=calculateCategoryAmount(expensesTransactions,Category::holiday);
+    if(maks<=holidayAmount)
+    {
+        maks = holidayAmount;
+        mostExpensive=Category::holiday;
+    }
+    double gymAmount=calculateCategoryAmount(expensesTransactions,Category::gym);
+    if(maks<=gymAmount)
+    {
+        maks=gymAmount;
+        mostExpensive=Category::gym;
+    }
+    double otherAmount=calculateCategoryAmount(expensesTransactions,Category::other);
+    if(maks<=otherAmount)
+    {
+        maks=otherAmount;
+        mostExpensive=Category::other;
+    }
+    return mostExpensive;
+}
+
+double TransactionManager::calculateCategoryAmount(std::vector<const Transaction*> expensesTransactions,Category category) const
+{
+    return accumulate(expensesTransactions.begin(), expensesTransactions.end(), 0.0, [&category] (double total,const Transaction* transaction)
+    {
+        if(transaction->getCategory()==category)
+        {
+            return total + transaction->getAmount();
+        }
+        return total;
+    });
+}
+
+
+int TransactionManager::countNumberOfTransactions(int month, int year) const
+{
+    return count_if(transactions.begin(), transactions.end(), [&month,&year] (const Transaction& transaction)
+    {
+        if(transaction.getMonth()==month && transaction.getYear()==year)
+        {
+            return 1;
+        }
+    });
+}
+
+
+///////////////////////// MONTHLY FINANCE COMPARISON//////////////////
+MonthComparison TransactionManager::compareOfTwoMonths(MonthlyReport& firstMonth, MonthlyReport& secondMonth) const
+{
+    MonthComparison result;
+    if(firstMonth.numberOfTransactions==0 && secondMonth.numberOfTransactions==0)
+    {
+        return result;
+    }
+    result.incomeDiffrence=countChangeOf(firstMonth.income,secondMonth.income);
+    result.expensesDiffrence=countChangeOf(firstMonth.expenses, secondMonth.expenses);
+    result.balanceDiffrence=countChangeOf(firstMonth.balance, secondMonth.balance);
+    result.incomePrecentageChange=countPrecentageChangeOf(firstMonth.income,secondMonth.income);
+    result.expensesPrecentageChange=countPrecentageChangeOf(firstMonth.expenses, secondMonth.expenses);
+    result.balancePrecentageChange=countPrecentageChangeOf(firstMonth.balance, secondMonth.balance);
+    return result;
+}
+double TransactionManager::countChangeOf(double firstAmount, double secondAmount) const
+{
+    double diffrence = std::abs(firstAmount-secondAmount);
+    if(firstAmount<secondAmount)
+    {
+        return diffrence;
+    }
+    if(firstAmount>secondAmount)
+    {
+        return -diffrence;
+    }
+}
+int TransactionManager::countPrecentageChangeOf(double firstAmount, double secondAmount) const
+{
+    if(firstAmount==0 && secondAmount==0)
+    {
+        return 0;
+    }
+    if(firstAmount==0 || secondAmount==0)
+    {
+        return 100;
+    }
+    return (secondAmount-firstAmount)/firstAmount*100;
+}
+
+
+/////////////////////////// SORT INCOME TRANSACTIONS /////////////////////////////////
+std::vector<const Transaction*> TransactionManager::sortIncomeTransactionByAmount() const
+{
+    return sortedBy(([] (const Transaction& transaction)
+    {
+        return transaction.getType()==TransactionType::income;
+    }),
+    ([] (const Transaction* transactionA, const Transaction* transactionB)
+    {
+        return transactionA->getAmount()<transactionB->getAmount();
+    }));
+}
+
+std::vector<const Transaction*> TransactionManager::sortIncomeTransactionById() const
+{
+    return sortedBy(([] (const Transaction& transaction)
+    {
+        return transaction.getType()==TransactionType::income;
+    }),
+    ([] (const Transaction* transactionA, const Transaction* transactionB)
+    {
+        return transactionA->getId()<transactionB->getId();
+    }));
+}
 
 
 ///////////////////////////////// REMOVE TRANSACTION /////////////////////////
@@ -139,24 +362,24 @@ std::vector<Transaction> TransactionManager::showTransactionsByCategory(Category
 double TransactionManager::calculateProcentIncomeFromWork() const
 {
     return calculateProcentOfIncome([](double total, const Transaction& transaction)
-                                    {
-                                       if(transaction.getCategory()==Category::work)
-                                       {
-                                           return total+transaction.getAmount();
-                                       }
-                                       return total;
-                                    });
+    {
+        if(transaction.getCategory()==Category::work)
+        {
+            return total+transaction.getAmount();
+        }
+        return total;
+    });
 }
 double TransactionManager::calculateProcentIncomeFromBusiness() const
 {
     return calculateProcentOfIncome([](double total, const Transaction& transaction)
-                                    {
-                                        if(transaction.getCategory()==Category::business)
-                                        {
-                                            return total+transaction.getAmount();
-                                        }
-                                        return total;
-                                    });
+    {
+        if(transaction.getCategory()==Category::business)
+        {
+            return total+transaction.getAmount();
+        }
+        return total;
+    });
 }
 ///////////////////////////// END //////////////////////////////
 
@@ -166,57 +389,57 @@ double TransactionManager::calculateProcentIncomeFromBusiness() const
 double TransactionManager::calculateProcentExpensesOnCar() const
 {
     return calculateProcentOfExpenses([](double total, const Transaction& transaction)
-                                      {
-                                          if(transaction.getCategory()==Category::car)
-                                        {
-                                            return total+transaction.getAmount();
-                                        }
-                                        return total;
-                                      });
+    {
+        if(transaction.getCategory()==Category::car)
+        {
+            return total+transaction.getAmount();
+        }
+        return total;
+    });
 }
 double TransactionManager::calculateProcentExpensesOnHome() const
 {
     return calculateProcentOfExpenses([](double total, const Transaction& transaction)
-                                      {
-                                          if(transaction.getCategory()==Category::home)
-                                        {
-                                            return total+transaction.getAmount();
-                                        }
-                                        return total;
-                                      });
+    {
+        if(transaction.getCategory()==Category::home)
+        {
+            return total+transaction.getAmount();
+        }
+        return total;
+    });
 }
 double TransactionManager::calculateProcentExpensesOnHoliday() const
 {
     return calculateProcentOfExpenses([](double total, const Transaction& transaction)
-                                      {
-                                          if(transaction.getCategory()==Category::holiday)
-                                        {
-                                            return total+transaction.getAmount();
-                                        }
-                                        return total;
-                                      });
+    {
+        if(transaction.getCategory()==Category::holiday)
+        {
+            return total+transaction.getAmount();
+        }
+        return total;
+    });
 }
 double TransactionManager::calculateProcentExpensesOnGym() const
 {
     return calculateProcentOfExpenses([](double total, const Transaction& transaction)
-                                      {
-                                          if(transaction.getCategory()==Category::gym)
-                                        {
-                                            return total+transaction.getAmount();
-                                        }
-                                        return total;
-                                      });
+    {
+        if(transaction.getCategory()==Category::gym)
+        {
+            return total+transaction.getAmount();
+        }
+        return total;
+    });
 }
 double TransactionManager::calculateProcentExpensesOnOther() const
 {
     return calculateProcentOfExpenses([](double total, const Transaction& transaction)
-                                      {
-                                          if(transaction.getCategory()==Category::other)
-                                        {
-                                            return total+transaction.getAmount();
-                                        }
-                                        return total;
-                                      });
+    {
+        if(transaction.getCategory()==Category::other)
+        {
+            return total+transaction.getAmount();
+        }
+        return total;
+    });
 }
 
 ////////////////////////// CALCULATION /////////////////////////////////
@@ -354,13 +577,13 @@ double TransactionManager::calculateTotalExpensesOnOther() const
 auto TransactionManager::lambda(Category category) const
 {
     return ([category] (double total, const Transaction& transaction)
-            {
-               if(transaction.getType()==TransactionType::expenses && transaction.getCategory()==category)
-               {
-                   total+transaction.getAmount();
-               }
-               return total;
-            });
+    {
+        if(transaction.getType()==TransactionType::expenses && transaction.getCategory()==category)
+        {
+            total+transaction.getAmount();
+        }
+        return total;
+    });
 }
 
 
@@ -449,7 +672,10 @@ bool TransactionManager::isEnd(std::vector<Transaction>::iterator it)
     return false;
 }
 
-
+std::size_t TransactionManager::checkInvalidRecords() const
+{
+    return invalidRecords.size();
+}
 //////////////////////////// OPERATION WITH FILES//////////////////////////////////
 int TransactionManager::setHighestUsedId()
 {

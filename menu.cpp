@@ -1,12 +1,20 @@
 #include "menu.h"
 #include "input.h"
+#include <conio.h>
 using namespace std;
 
 void Menu::menuRun()
 {
     if(!transactions.loadFromFile())
     {
-        cout<<"There was a problem to load a file."<<endl;
+        cout<<"No existing transaction file found. Starting with empty transaction list."<<endl;
+        pause();
+    }
+    if(transactions.checkInvalidRecords()>0)
+    {
+        cout<<"Number of invalid records: "<<transactions.checkInvalidRecords()<<endl;
+        getch();
+        system("cls");
     }
     mainMenu();
     if(!transactions.saveToFile())
@@ -27,9 +35,11 @@ void Menu::mainMenu()
         cout<<"7. Calculate procent of each expanses."<<endl;
         cout<<"8. Modify transaction."<<endl;
         cout<<"9. Remove transaction."<<endl;
-        cout<<"10. Exit."<<endl;
-        cout<<"11. calculate Procent of each expenses template."<<endl;
-        MainMenuOption choice = static_cast<MainMenuOption>(getInt("Choose: ",1,11));
+        cout<<"10. Calculate procent of."<<endl;
+        cout<<"11. Monthly report."<<endl;
+        cout<<"12. Comparison of two months."<<endl;
+        cout<<"13. Exit."<<endl;
+        MainMenuOption choice = static_cast<MainMenuOption>(getInt("Choose: ",1,13));
         switch(choice)
         {
         case MainMenuOption::ShowAllTransactions:
@@ -77,28 +87,31 @@ void Menu::mainMenu()
             removeTransactionMenu();
             break;
         }
+        case MainMenuOption::CalculateProcentOf:
+        {
+            calculateProcentOfMenu();
+            break;
+        }
+        case MainMenuOption::MonthlyReport:
+        {
+            monthlyReportMenu();
+            break;
+        }
+        case MainMenuOption::ComparisonOfTwoMonths:
+        {
+            comparisonOfTwoMonthsMenu();
+            break;
+        }
         case MainMenuOption::Exit:
         {
             cout<<"Goodbye."<<endl;
             return;
         }
-        case MainMenuOption::CalculateProcentTemplate:
-            {
-                 cout<<"Wynik income work: "<<transactions.calculateProcentIncomeFromWork()<<"%"<<endl;
-                 cout<<"Wynik income business: "<<transactions.calculateProcentIncomeFromBusiness()<<"%"<<endl;
-                 cout<<"Wynik expenses car: "<<transactions.calculateProcentExpensesOnCar()<<"%"<<endl;
-                 cout<<"Wynik expenses home: "<<transactions.calculateProcentExpensesOnHome()<<"%"<<endl;
-                 cout<<"Wynik expenses holiday: "<<transactions.calculateProcentExpensesOnHoliday()<<"%"<<endl;
-                 cout<<"Wynik expenses gym: "<<transactions.calculateProcentExpensesOnGym()<<"%"<<endl;
-                 cout<<"Wynik expenses other: "<<transactions.calculateProcentExpensesOnOther()<<"%"<<endl;
-                 pause();
-                break;
-            }
         default:
-            {
-                cout<<"There is no such option in menu."<<endl;
-                pause();
-            }
+        {
+            cout<<"There is no such option in menu."<<endl;
+            pause();
+        }
 
         }
     }
@@ -132,8 +145,6 @@ optional<std::vector<Transaction>::iterator> Menu::findTransactionByMenu()
     int searchId;
     double searchAmount;
     string typeStr, categoryStr;
-    TransactionType searchType;
-    Category searchCategory;
     std::vector<Transaction>::iterator it;
     cout<<"1. By id."<<endl;
     cout<<"2. By amount."<<endl;
@@ -155,21 +166,21 @@ optional<std::vector<Transaction>::iterator> Menu::findTransactionByMenu()
         cout<<"Enter amount: ";
         cin>>searchAmount;
         it=transactions.findTransactionByAmount(searchAmount);
-         break;
+        break;
     }
     case FindTransactionBy::ByType:
     {
         cout<<"Enter type: ";
         cin>>typeStr;
         it=transactions.findTransactionByType(stringToType(typeStr));
-         break;
+        break;
     }
     case FindTransactionBy::ByCategory:
     {
         cout<<"Enter category: ";
         cin>>categoryStr;
         it=transactions.findTransactionByCategory(stringToCategory(categoryStr));
-         break;
+        break;
     }
     case FindTransactionBy::Exit:
     {
@@ -195,10 +206,10 @@ void Menu::addTransactionMenu()
     optional<Date> date=returnDate("Enter date: ");
     if(date.has_value())
     {
-    if(transactions.addTransaction(amount,type,category,description,*date))
-    {
-        cout<<"Transaction successfully added."<<endl;
-    }
+        if(transactions.addTransaction(amount,type,category,description,*date))
+        {
+            cout<<"Transaction successfully added."<<endl;
+        }
     }
     else cout<<"Cound't add transaction."<<endl;
     pause();
@@ -314,7 +325,7 @@ void Menu::makeSpecificCalculationsMenu()
     }
     case ShowSpecificCalculation::ExpensesOnCar:
     {
-      //  amount = transactions.calculateTotalExpensesOnCar();
+        //  amount = transactions.calculateTotalExpensesOnCar();
         break;
     }
     case ShowSpecificCalculation::ExpensesOnHome:
@@ -351,7 +362,7 @@ void Menu::makeSpecificCalculationsMenu()
 
 void Menu::calculateProcentOfEachExpensesMenu()
 {
-   // transactions.calculateProcentOfExpensesOnCar(Category::car);
+    // transactions.calculateProcentOfExpensesOnCar(Category::car);
     pause();
 }
 
@@ -400,7 +411,8 @@ void Menu::modifyTransactionMenu()
         cout<<"Return to main menu."<<endl;
         return;
     }
-    default: return;
+    default:
+        return;
     }
     pause();
 }
@@ -426,5 +438,171 @@ void Menu::removeTransactionMenu()
         cout<<"Transaction has been delated."<<endl;
     }
     else cout<<"Transaction could't be delete."<<endl;
+    pause();
+}
+void Menu::calculateProcentOfMenu()
+{
+    cout<<"What would you like to see."<<endl;
+    cout<<"1. Income."<<endl;
+    cout<<"2. Expenses."<<endl;
+    cout<<"3. Exit."<<endl;
+    CalculateWhat choice = static_cast<CalculateWhat>(getInt("Choose: ",1,3));
+    switch(choice)
+    {
+    case CalculateWhat::Income:
+    {
+        incomeMenu();
+        break;
+    }
+    case CalculateWhat::Expenses:
+    {
+        expensesMenu();
+        break;
+    }
+    case CalculateWhat::Exit:
+    {
+        cout<<"Return to main menu."<<endl;
+        break;
+    }
+    }
+}
+
+void Menu::incomeMenu()
+{
+    cout<<"1. Work. "<<endl;
+    cout<<"2. Business. "<<endl;
+    cout<<"3. Return to menu."<<endl;
+    ProcentOfIncome choice = static_cast<ProcentOfIncome>(getInt("Choose: ",1,3));
+    switch(choice)
+    {
+    case ProcentOfIncome::Work:
+    {
+        cout<<"Your earnings from work are: "<<transactions.calculateProcentIncomeFromWork()<<"%"<<endl;
+        pause();
+        break;
+    }
+    case ProcentOfIncome::Business:
+    {
+        cout<<"Your earnings from business are: "<<transactions.calculateProcentIncomeFromBusiness()<<"%"<<endl;
+        pause();
+        break;
+    }
+    case ProcentOfIncome::Exit:
+    {
+        cout<<"Return to main menu."<<endl;
+        pause();
+        break;
+    }
+    }
+}
+
+void Menu::expensesMenu()
+{
+    cout<<"1. Car."<<endl;
+    cout<<"2. Home."<<endl;
+    cout<<"3. Holiday."<<endl;
+    cout<<"4. Gym."<<endl;
+    cout<<"5. Other."<<endl;
+    cout<<"6. Exit."<<endl;
+    ProcentOfExpenses choice = static_cast<ProcentOfExpenses>(getInt("Choose: ",1,6));
+    switch(choice)
+    {
+    case ProcentOfExpenses::Car:
+    {
+        cout<<"Your expenses on car: "<<transactions.calculateProcentExpensesOnCar()<<"%"<<endl;
+        pause();
+        break;
+    }
+    case ProcentOfExpenses::Home:
+    {
+        cout<<"Your expenses on home: "<<transactions.calculateProcentExpensesOnHome()<<"%"<<endl;
+        pause();
+        break;
+    }
+    case ProcentOfExpenses::Holiday:
+    {
+        cout<<"Your expenses on holiday: "<<transactions.calculateProcentExpensesOnHoliday()<<"%"<<endl;
+        pause();
+        break;
+    }
+    case ProcentOfExpenses::Gym:
+    {
+        cout<<"Your expenses on gym: "<<transactions.calculateProcentExpensesOnGym()<<"%"<<endl;
+        pause();
+        break;
+    }
+    case ProcentOfExpenses::Other:
+    {
+        cout<<"Your expenses on other: "<<transactions.calculateProcentExpensesOnOther()<<"%"<<endl;
+        pause();
+        break;
+    }
+    case ProcentOfExpenses::Exit:
+    {
+        cout<<"Return to main menu."<<endl;
+        pause();
+        break;
+    }
+    }
+}
+void Menu::monthlyReportMenu()
+{
+    MonthlyReport report=transactions.monthFinanceReport(getInt("Choose month: ",1,12),getInt("Choose year: ",1,2100));
+    if(report.numberOfTransactions==0)
+    {
+        cout<<"There is no transactions in this period."<<endl;
+        cout<<"Balance: "<<report.balance;
+        pause();
+        return;
+    }
+    cout<<"Income: "<<report.income<<endl;
+    cout<<"Expenses: "<<report.expenses<<endl;
+    cout<<"Balance: "<<report.balance<<endl;
+    auto it = report.mostExpensiveCategory;
+    if(it!=nullopt)
+    {
+        cout<<"Most expensive category: "<<categoryToString((*it))<<endl;
+    }
+    cout<<"Number of transactions: "<<report.numberOfTransactions<<endl;
+    pause();
+}
+void Menu::comparisonOfTwoMonthsMenu()
+{
+    cout<<"Choose months to compare."<<endl;
+    cout<<"First month."<<endl;
+    MonthlyReport report1=transactions.monthFinanceReport(getInt("Choose month: ",1,12),getInt("Choose year: ",1,2100));
+    if(report1.numberOfTransactions==0)
+    {
+        cout<<"There is no transactions in this period."<<endl;
+        cout<<"Balance: "<<report1.balance<<" from this period."<<endl;
+        pause();
+    }
+    cout<<"Second month: "<<endl;
+    MonthlyReport report2=transactions.monthFinanceReport(getInt("Choose month: ",1,12),getInt("Choose year: ",1,2100));
+    if(report1.numberOfTransactions==0)
+    {
+        cout<<"There is no transactions in this period."<<endl;
+        cout<<"Balance: "<<report2.balance<<" from this period."<<endl;
+        pause();
+    }
+    MonthComparison monthsComparison = transactions.compareOfTwoMonths(report1, report2);
+    cout<<"Income diffrence: "<<monthsComparison.incomeDiffrence<<endl;
+    cout<<"Expenses diffrence: "<<monthsComparison.expensesDiffrence<<endl;
+    cout<<"Balance diffrence: "<<monthsComparison.balanceDiffrence<<endl;
+    auto itIncome = monthsComparison.incomePrecentageChange;
+    auto itExpenses = monthsComparison.expensesPrecentageChange;
+    auto itBalance = monthsComparison.balancePrecentageChange;
+    if(itIncome)
+    {
+        cout<<"Precentage income diffrence: "<<(*itIncome)<<endl;
+    }
+    if(itExpenses)
+    {
+        cout<<"Precentage expenses diffrence: "<<(*itExpenses)<<endl;
+    }
+    if(itBalance)
+    {
+        cout<<"Precentage balance change: "<<(*itBalance)<<endl;
+    }
     pause();
 }

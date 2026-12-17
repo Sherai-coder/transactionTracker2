@@ -106,8 +106,8 @@ ParseTransactionResult tryParseTransaction(const std::string& idStr,const std::s
     ParseResultDescription parseDescription = tryParseDescription(description);
     Category category = stringToCategory(categoryStr);
     TransactionType type = stringToType(typeStr);
-    if(parseId.status!=ParseStatus::Success || parseAmount.status!=ParseStatus::Success || parseDescription.status!=ParseStatus::Success||
-       category==Category::other || type==TransactionType::unknown || parseDate.status!=ParseStatus::Success)
+    if(parseId.status!=ParseStatus::Success || parseAmount.status!=ParseStatus::Success || parseDescription.status!=ParseStatus::Success
+       || type==TransactionType::unknown || parseDate.status!=ParseStatus::Success)
     {
         resultTransaction.status= ParseStatus::InvalidArgument;
     }
