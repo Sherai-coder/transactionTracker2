@@ -147,7 +147,7 @@ public:
 
 
     ///////////////// STRUCT DATE SEARCH ////////////////
-    bool searchByDate(DateFilter date) const;
+    bool searchByDate(const Transaction& transaction,DateFilter date) const;
     DateFilter setDates() const;
     bool isDateBeforeOrAfter(Date firstDate, Date secondDate) const;
     bool isDateAfter(Date firstDate, Date secondDate) const;

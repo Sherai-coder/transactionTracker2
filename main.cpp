@@ -12,8 +12,10 @@ TransactionManager transactions;
 
 int main()
 {
-    Menu menu(transactions);
-    menu.menuRun();
+   Menu menu(transactions);
+   menu.menuRun();
+
+
 
 
 

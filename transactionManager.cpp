@@ -245,10 +245,7 @@ int TransactionManager::countNumberOfTransactions(int month, int year) const
 {
     return count_if(transactions.begin(), transactions.end(), [&month,&year] (const Transaction& transaction)
     {
-        if(transaction.getMonth()==month && transaction.getYear()==year)
-        {
-            return 1;
-        }
+        return transaction.getMonth()==month && transaction.getYear()==year;
     });
 }
 
@@ -377,7 +374,7 @@ std::vector<const Transaction*> TransactionManager::searchTransactions(Transacti
         continue;
         if(filter.dateFilter)
         {
-            if(!searchByDate(*filter.dateFilter))
+            if(!searchByDate(transaction,*filter.dateFilter))
             {
                 continue;
             }
@@ -388,14 +385,12 @@ std::vector<const Transaction*> TransactionManager::searchTransactions(Transacti
 }
 
 ///////////////// STRUCT DATE SEARCH ////////////////
-bool TransactionManager::searchByDate(DateFilter dates) const
+bool TransactionManager::searchByDate(const Transaction& transaction,DateFilter dates) const
 {
     if(transactions.empty())
     {
         return false;
     }
-    for (const Transaction& transaction : transactions)
-    {
         if(dates.startDate && dates.endDate)
         {
             if(isDateBeforeOrAfter(transaction.getDate(),*dates.startDate)&& isDateBeforeOrAfter(*dates.endDate,transaction.getDate() ))
@@ -421,7 +416,6 @@ bool TransactionManager::searchByDate(DateFilter dates) const
         {
             return true;
         }
-    }
 }
 bool TransactionManager::isDateBeforeOrAfter(Date firstDate, Date secondDate) const
 {
@@ -455,6 +449,7 @@ bool TransactionManager::isDateBeforeOrAfter(Date firstDate, Date secondDate) co
             }
         }
     }
+    return false;
 }
 bool TransactionManager::isDateAfter(Date firstDate, Date secondDate) const
 {
