@@ -6,13 +6,72 @@
 #include <algorithm>
 #include <numeric>
 
+struct DateFilter
+{
+    std::optional<Date> startDate=std::nullopt;
+    std::optional<Date> endDate=std::nullopt;
+    bool isValidDateFilter() const
+    {
+        if(startDate && endDate)
+        {
+            if(startDate->getYear()<endDate->getYear())
+            {
+                return true;
+            }
+            else if(startDate->getYear()>endDate->getYear())
+            {
+                return false;
+            }
+            else
+            {
+                if(startDate->getMonth()<endDate->getMonth())
+                {
+                    return true;
+                }
+                else if(startDate->getMonth()>endDate->getMonth())
+                {
+                    return false;
+                }
+                else
+                {
+                    if(startDate->getDay()<=endDate->getDay())
+                    {
+                        return true;
+                    }
+                    else if(startDate->getDay()>endDate->getDay())
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+        else return true;
+    }
+};
+
+
 struct MonthlyReport
 {
+    int month=1;
+    int year=2000;
     double income =0.0;
     double expenses=0.0;
     double balance=0.0;
     std::optional<Category> mostExpensiveCategory;
     int numberOfTransactions=0;
+    MonthlyReport() = default;
+    MonthlyReport(int month,int year,double income, double expenses, double balance, std::optional<Category> mostExpensiveCategory, int numberOfTransactions) :
+        month(month),year(year),income(income),expenses(expenses),balance(balance),mostExpensiveCategory(mostExpensiveCategory),numberOfTransactions(numberOfTransactions)
+    {
+        if(month<1 || month>12)
+        {
+            throw std::invalid_argument("The month number must be in the range 1 to 12.");
+        }
+        if(year<1 || year>2100)
+        {
+            throw std::invalid_argument("The year number must be in the range 1 to 2100.");
+        }
+    }
 };
 
 struct MonthComparison
@@ -28,6 +87,16 @@ struct MonthComparison
     std::optional<double> expensesPrecentageChange=std::nullopt;
     std::optional<double> balancePrecentageChange=std::nullopt;
 };
+
+struct TransactionsFilters
+{
+    std::optional<double> amount = std::nullopt;
+    std::optional<TransactionType> type = std::nullopt;
+    std::optional<Category> category = std::nullopt;
+    std::optional<DateFilter> dateFilter = std::nullopt;
+};
+
+
 
 struct invalidTransactionRecord
 {
@@ -71,6 +140,19 @@ public:
     std::vector<Transaction> showTransactionsByType(TransactionType type) const;
     std::vector<Transaction> showTransactionsByCategory(Category category) const;
 
+
+
+    ///////////////// STRUCT SEARCH TRANSACTIONS/////////////
+    std::vector<const Transaction*> searchTransactions(TransactionsFilters filter) const;
+
+
+    ///////////////// STRUCT DATE SEARCH ////////////////
+    bool searchByDate(DateFilter date) const;
+    DateFilter setDates() const;
+    bool isDateBeforeOrAfter(Date firstDate, Date secondDate) const;
+    bool isDateAfter(Date firstDate, Date secondDate) const;
+
+
     ///////////////////// SORT TRANSACTION BY DATE //////////////////////////
     template <typename SortWhich>
     std::vector<const Transaction*> sortTransactionsByDate(SortWhich sortwhich) const;
@@ -87,8 +169,8 @@ public:
     double countMonthlyExpenses(int month, int year) const;
     std::optional<Category> mostExpensiveCategoryFromPeriod(int month, int year) const;
     int countNumberOfTransactions(int month, int year) const;
-   /* template <typename CalculateCategoryAmount>
-    double calculateCategoryAmount(std::vector<const Transaction*> expensesTransactions,CalculateCategoryAmount CCA) const;*/
+    /* template <typename CalculateCategoryAmount>
+     double calculateCategoryAmount(std::vector<const Transaction*> expensesTransactions,CalculateCategoryAmount CCA) const;*/
     double calculateCategoryAmount(std::vector<const Transaction*> expensesTransactions,Category category) const;
 
 

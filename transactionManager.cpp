@@ -358,6 +358,130 @@ std::vector<Transaction> TransactionManager::showTransactionsByCategory(Category
 }
 ///////////////////////////////// END //////////////////////////////////////
 
+
+///////////////// STRUCT SEARCH TRANSACTIONS/////////////
+std::vector<const Transaction*> TransactionManager::searchTransactions(TransactionsFilters filter) const
+{
+    std::vector<const Transaction*> result;
+    if(transactions.empty())
+    {
+        return result;
+    }
+    for (const Transaction& transaction : transactions)
+    {
+        if(filter.amount && transaction.getAmount() != *filter.amount)
+        continue;
+        if(filter.category && transaction.getCategory() != *filter.category)
+        continue;
+        if(filter.type && transaction.getType() != *filter.type)
+        continue;
+        if(filter.dateFilter)
+        {
+            if(!searchByDate(*filter.dateFilter))
+            {
+                continue;
+            }
+        }
+        result.push_back(&transaction);
+    }
+    return result;
+}
+
+///////////////// STRUCT DATE SEARCH ////////////////
+bool TransactionManager::searchByDate(DateFilter dates) const
+{
+    if(transactions.empty())
+    {
+        return false;
+    }
+    for (const Transaction& transaction : transactions)
+    {
+        if(dates.startDate && dates.endDate)
+        {
+            if(isDateBeforeOrAfter(transaction.getDate(),*dates.startDate)&& isDateBeforeOrAfter(*dates.endDate,transaction.getDate() ))
+            {
+                return true;
+            }
+        }
+        if(dates.startDate && dates.endDate==std::nullopt)
+        {
+            if(isDateBeforeOrAfter(transaction.getDate(),*dates.startDate))
+            {
+                return true;
+            }
+        }
+        if(dates.startDate==std::nullopt && dates.endDate)
+        {
+            if(isDateBeforeOrAfter(*dates.endDate,transaction.getDate()))
+            {
+                return true;
+            }
+        }
+        if(!dates.startDate && !dates.endDate)
+        {
+            return true;
+        }
+    }
+}
+bool TransactionManager::isDateBeforeOrAfter(Date firstDate, Date secondDate) const
+{
+    if(firstDate.getYear()>secondDate.getYear())
+    {
+        return true;
+    }
+    else if(firstDate.getYear()<secondDate.getYear())
+    {
+        return false;
+    }
+    else if(firstDate.getYear()==secondDate.getYear())
+    {
+        if(firstDate.getMonth()>secondDate.getMonth())
+        {
+            return true;
+        }
+        else if(firstDate.getMonth()<secondDate.getMonth())
+        {
+            return false;
+        }
+        else if(firstDate.getMonth()==secondDate.getMonth())
+        {
+            if(firstDate.getDay()>=secondDate.getDay())
+            {
+                return true;
+            }
+            else if(firstDate.getDay()<secondDate.getDay())
+            {
+                return false;
+            }
+        }
+    }
+}
+bool TransactionManager::isDateAfter(Date firstDate, Date secondDate) const
+{
+    if(firstDate.getYear()<secondDate.getYear())
+    {
+        return true;
+    }
+    if(firstDate.getMonth()<secondDate.getMonth())
+    {
+        return true;
+    }
+    if(firstDate.getDay()<=secondDate.getDay())
+    {
+        return true;
+    }
+    return false;
+}
+DateFilter TransactionManager::setDates() const
+{
+    DateFilter dateRange;
+    Date startingDate(1,20,2010);
+    Date endingDate(3,19,2021);
+    dateRange.startDate= startingDate;
+    dateRange.endDate=endingDate;
+    return dateRange;
+}
+
 ///////////////// CALCULATE PROCENT OF INCOME FROM ////////////////////////
 double TransactionManager::calculateProcentIncomeFromWork() const
 {

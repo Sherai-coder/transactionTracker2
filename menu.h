@@ -1,5 +1,6 @@
 #pragma once
 #include "transactionManager.h"
+#include <utility>
 
 enum class MainMenuOption
 {
@@ -9,12 +10,13 @@ enum class MainMenuOption
     SearchTransactionsBy,
     MakeCalculations,
     MakeSpecificCalculations,
-    CalculateProcentOfEachExpenses,
+    CalculatePrecentOfEachExpenses,
     ModifyTransaction,
     RemoveTransaction,
     CalculateProcentOf,
     MonthlyReport,
     ComparisonOfTwoMonths,
+    SearchTransactions,
     Exit
 
 };
@@ -89,6 +91,29 @@ enum class ModifyChoices
     Description,
     Exit
 };
+enum class FilterChoices
+{
+    Amount=1,
+    Type,
+    Category,
+    Date,
+    Remove,
+    Search
+};
+enum class FilterRemoval
+{
+    Amount=1,
+    Type,
+    Category,
+    Date,
+    Finish
+};
+enum class DateRangeRemoval
+{
+    StartDate=1,
+    EndDate,
+    Both
+};
 class Menu
 {
     TransactionManager& transactions;
@@ -104,7 +129,7 @@ public:
     void searchTransactionsByMenu();
     void makeCalculationsMenu();
     void makeSpecificCalculationsMenu();
-    void calculateProcentOfEachExpensesMenu();
+    void calculatePrecentOfEachExpensesMenu();
     void modifyTransactionMenu();
     void removeTransactionMenu();
     void calculateProcentOfMenu();
@@ -112,4 +137,9 @@ public:
     void expensesMenu();
     void monthlyReportMenu();
     void comparisonOfTwoMonthsMenu();
+    void searchTransactionsMenu();
+    TransactionsFilters createTransactionsFilters();
+    std::pair<std::optional<Date>,std::optional<Date>> dateRangeMenu();
+    void removalFilterMenu(TransactionsFilters& filters);
+    void dateRangeRemovalMenu(DateFilter& dateFilter);
 };

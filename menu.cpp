@@ -32,14 +32,15 @@ void Menu::mainMenu()
         cout<<"4. Search transactions by:"<<endl;
         cout<<"5. Make calculations."<<endl;
         cout<<"6. Make specific calculations."<<endl;
-        cout<<"7. Calculate procent of each expanses."<<endl;
+        cout<<"7. Calculate percent of each expenses."<<endl;
         cout<<"8. Modify transaction."<<endl;
         cout<<"9. Remove transaction."<<endl;
-        cout<<"10. Calculate procent of."<<endl;
+        cout<<"10. Calculate percent of."<<endl;
         cout<<"11. Monthly report."<<endl;
         cout<<"12. Comparison of two months."<<endl;
-        cout<<"13. Exit."<<endl;
-        MainMenuOption choice = static_cast<MainMenuOption>(getInt("Choose: ",1,13));
+        cout<<"13. Checking new."<<endl;
+        cout<<"14. Exit."<<endl;
+        MainMenuOption choice = static_cast<MainMenuOption>(getInt("Choose: ",1,14));
         switch(choice)
         {
         case MainMenuOption::ShowAllTransactions:
@@ -72,9 +73,9 @@ void Menu::mainMenu()
             makeSpecificCalculationsMenu();
             break;
         }
-        case MainMenuOption::CalculateProcentOfEachExpenses:
+        case MainMenuOption::CalculatePrecentOfEachExpenses:
         {
-            calculateProcentOfEachExpensesMenu();
+            calculatePrecentOfEachExpensesMenu();
             break;
         }
         case MainMenuOption::ModifyTransaction:
@@ -100,6 +101,11 @@ void Menu::mainMenu()
         case MainMenuOption::ComparisonOfTwoMonths:
         {
             comparisonOfTwoMonthsMenu();
+            break;
+        }
+        case MainMenuOption::SearchTransactions:
+        {
+            searchTransactionsMenu();
             break;
         }
         case MainMenuOption::Exit:
@@ -360,7 +366,7 @@ void Menu::makeSpecificCalculationsMenu()
     pause();
 }
 
-void Menu::calculateProcentOfEachExpensesMenu()
+void Menu::calculatePrecentOfEachExpensesMenu()
 {
     // transactions.calculateProcentOfExpensesOnCar(Category::car);
     pause();
@@ -550,7 +556,7 @@ void Menu::monthlyReportMenu()
     MonthlyReport report=transactions.monthFinanceReport(getInt("Choose month: ",1,12),getInt("Choose year: ",1,2100));
     if(report.numberOfTransactions==0)
     {
-        cout<<"There is no transactions in this period."<<endl;
+        cout<<"There are no transactions in this period."<<endl;
         cout<<"Balance: "<<report.balance;
         pause();
         return;
@@ -558,10 +564,9 @@ void Menu::monthlyReportMenu()
     cout<<"Income: "<<report.income<<endl;
     cout<<"Expenses: "<<report.expenses<<endl;
     cout<<"Balance: "<<report.balance<<endl;
-    auto it = report.mostExpensiveCategory;
-    if(it!=nullopt)
+    if(report.mostExpensiveCategory)
     {
-        cout<<"Most expensive category: "<<categoryToString((*it))<<endl;
+        cout<<"Most expensive category: "<<categoryToString((*report.mostExpensiveCategory))<<endl;
     }
     cout<<"Number of transactions: "<<report.numberOfTransactions<<endl;
     pause();
@@ -573,36 +578,192 @@ void Menu::comparisonOfTwoMonthsMenu()
     MonthlyReport report1=transactions.monthFinanceReport(getInt("Choose month: ",1,12),getInt("Choose year: ",1,2100));
     if(report1.numberOfTransactions==0)
     {
-        cout<<"There is no transactions in this period."<<endl;
+        cout<<"There are no transactions in this period."<<endl;
         cout<<"Balance: "<<report1.balance<<" from this period."<<endl;
         pause();
     }
     cout<<"Second month: "<<endl;
     MonthlyReport report2=transactions.monthFinanceReport(getInt("Choose month: ",1,12),getInt("Choose year: ",1,2100));
-    if(report1.numberOfTransactions==0)
+    if(report2.numberOfTransactions==0)
     {
-        cout<<"There is no transactions in this period."<<endl;
+        cout<<"There are no transactions in this period."<<endl;
         cout<<"Balance: "<<report2.balance<<" from this period."<<endl;
         pause();
     }
     MonthComparison monthsComparison = transactions.compareOfTwoMonths(report1, report2);
+    cout<<"Months comparison : "<<report1.month<<"."<<report1.year<<" vs "<<report2.month<<"."<<report2.year<<endl;
     cout<<"Income diffrence: "<<monthsComparison.incomeDiffrence<<endl;
     cout<<"Expenses diffrence: "<<monthsComparison.expensesDiffrence<<endl;
     cout<<"Balance diffrence: "<<monthsComparison.balanceDiffrence<<endl;
-    auto itIncome = monthsComparison.incomePrecentageChange;
-    auto itExpenses = monthsComparison.expensesPrecentageChange;
-    auto itBalance = monthsComparison.balancePrecentageChange;
-    if(itIncome)
+    if(monthsComparison.incomePrecentageChange)
     {
-        cout<<"Precentage income diffrence: "<<(*itIncome)<<endl;
+        cout<<"Precentage income diffrence: "<<(*monthsComparison.incomePrecentageChange)<<endl;
     }
-    if(itExpenses)
+    if(monthsComparison.expensesPrecentageChange)
     {
-        cout<<"Precentage expenses diffrence: "<<(*itExpenses)<<endl;
+        cout<<"Precentage expenses diffrence: "<<(*monthsComparison.expensesPrecentageChange)<<endl;
     }
-    if(itBalance)
+    if(monthsComparison.balancePrecentageChange)
     {
-        cout<<"Precentage balance change: "<<(*itBalance)<<endl;
+        cout<<"Precentage balance change: "<<(*monthsComparison.balancePrecentageChange)<<endl;
     }
     pause();
+}
+void Menu::searchTransactionsMenu()
+{
+    cout<<"Choose how to search transactions."<<endl;
+    vector<const Transaction*> result = transactions.searchTransactions(createTransactionsFilters());
+    if(!result.empty())
+    {
+        for (const auto& transaction : result)
+        {
+            transaction->showTransaction();
+        }
+    }
+    else cout<<"There is no transactions."<<endl;
+    pause();
+}
+TransactionsFilters Menu::createTransactionsFilters()
+{
+    TransactionsFilters filters=TransactionsFilters{};
+    cout<<"Configure your search."<<endl;
+    cout<<"1. Add/change amount filter."<<endl;
+    cout<<"2. Add/change transaction type."<<endl;
+    cout<<"3. Add/change category."<<endl;
+    cout<<"4. Add/change date range."<<endl;
+    cout<<"5. Remove filter."<<endl;
+    cout<<"6. Execute search."<<endl;
+    FilterChoices choice=FilterChoices::Amount;
+    while(choice!=FilterChoices::Search)
+    {
+        choice = static_cast<FilterChoices>(getInt("Choose: ",1,6));
+        switch(choice)
+        {
+        case FilterChoices::Amount:
+        {
+            filters.amount=getDouble("Enter amount: ",1,10000);
+            break;
+        }
+        case FilterChoices::Type:
+        {
+            filters.type=getTransactionType("Enter type: ");
+            break;
+        }
+        case FilterChoices::Category:
+        {
+            filters.category=getCategoryType("Enter category: ");
+            break;
+        }
+        case FilterChoices::Date:
+        {
+            pair<optional<Date>,optional<Date>> dates=dateRangeMenu();
+            filters.dateFilter=DateFilter{};
+            if(dates.first)
+            {
+                filters.dateFilter->startDate=dates.first;
+            }
+            if(dates.second)
+            {
+                filters.dateFilter->endDate=dates.second;
+            }
+            break;
+        }
+        case FilterChoices::Remove:
+            {
+                removalFilterMenu(filters);
+                break;
+            }
+        case FilterChoices::Search:
+            {
+                transactions.searchTransactions(filters);
+                break;
+            }
+        }
+    }
+    return filters;
+}
+
+pair<optional<Date>,optional<Date>> Menu::dateRangeMenu()
+{
+    optional<Date> startDate=nullopt;
+    optional<Date> endDate=nullopt;
+    int answer= getInt("Would you like to add start date, 1=yes, 2=no?",1,2);
+    if(answer==1)startDate=returnDate("Enter start date: ");
+    answer = getInt("Would you like to add end date, 1=yes, 2=no?",1,2);
+    if(answer==1) endDate = returnDate("Enter end date: ");
+    return {startDate,endDate};
+}
+void Menu::removalFilterMenu(TransactionsFilters& filters)
+{
+    cout<<"What would you like to remove."<<endl;
+    cout<<"1. Amount."<<endl;
+    cout<<"2. Type."<<endl;
+    cout<<"3. Category."<<endl;
+    cout<<"4. Dates."<<endl;
+    cout<<"5. Finish."<<endl;
+    while(true)
+    {
+        FilterRemoval choice = static_cast<FilterRemoval>(getInt("Choose: ",1,5));
+        switch(choice)
+        {
+        case FilterRemoval::Amount:
+            {
+                filters.amount=nullopt;
+                cout<<"Amount filter removed."<<endl;
+                break;
+            }
+        case FilterRemoval::Type:
+            {
+                filters.type=nullopt;
+                cout<<"Type filter removed."<<endl;
+                break;
+            }
+        case FilterRemoval::Category:
+            {
+                filters.category=nullopt;
+                cout<<"Category filter removed."<<endl;
+                break;
+            }
+        case FilterRemoval::Date:
+            {
+                if(filters.dateFilter)
+                {
+                    dateRangeRemovalMenu(*filters.dateFilter);
+                    cout<<"Date range removed."<<endl;
+                }
+                break;
+            }
+        case FilterRemoval::Finish:
+            {
+                return;
+            }
+        }
+    }
+}
+void Menu::dateRangeRemovalMenu(DateFilter& dateFilter)
+{
+    cout<<"Which date would you like to remove."<<endl;
+    cout<<"1. Start date."<<endl;
+    cout<<"2. End date."<<endl;
+    cout<<"3. Both."<<endl;
+    DateRangeRemoval choice = static_cast<DateRangeRemoval>(getInt("Choose: ",1,3));
+    switch(choice)
+    {
+    case DateRangeRemoval::StartDate:
+        {
+            dateFilter.startDate=nullopt;
+            break;
+        }
+    case DateRangeRemoval::EndDate:
+        {
+            dateFilter.endDate=nullopt;
+            break;
+        }
+    case DateRangeRemoval::Both:
+        {
+            dateFilter.startDate=nullopt;
+            dateFilter.endDate=nullopt;
+            break;
+        }
+    }
 }
