@@ -48,12 +48,16 @@ void TransactionManager::showAllTransactions() const
         transaction.showTransaction();
     }
 }
-void TransactionManager::seeSpecificTransaction(std::vector<Transaction>::iterator it) const
+const Transaction* TransactionManager::seeSpecificTransactionById(int id) const
 {
-    if(it!=transactions.end())
+    for(const Transaction& transaction : transactions)
     {
-        (*it).showTransaction();
+        if(transaction.getId()==id)
+        {
+            return &transaction;
+        }
     }
+    return nullptr;
 }
 //////////////////////////////// END /////////////////////////////////////
 
@@ -119,6 +123,8 @@ MonthlyReport TransactionManager::monthFinanceReport(int month, int year) const
     {
         return report;
     }
+    report.month=month;
+    report.year=year;
     report.income = countMonthlyIncome(month,year);
     report.expenses=countMonthlyExpenses(month,year);
     report.balance=report.income-report.expenses;

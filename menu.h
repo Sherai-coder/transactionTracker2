@@ -5,12 +5,10 @@
 enum class MainMenuOption
 {
     ShowAllTransactions=1,
-    ShowSpecificTransaction,
+    SeeTransactionById,
     AddTransaction,
-    SearchTransactionsBy,
     MakeCalculations,
     MakeSpecificCalculations,
-    CalculatePrecentOfEachExpenses,
     ModifyTransaction,
     RemoveTransaction,
     CalculateProcentOf,
@@ -123,13 +121,11 @@ public:
     void menuRun();
     void mainMenu();
     void showAllTransactionsMenu();
-    void seeSpecificTransactionMenu();
+    void seeTransactionByIdMenu();
     std::optional<std::vector<Transaction>::iterator> findTransactionByMenu();
     void addTransactionMenu();
-    void searchTransactionsByMenu();
     void makeCalculationsMenu();
     void makeSpecificCalculationsMenu();
-    void calculatePrecentOfEachExpensesMenu();
     void modifyTransactionMenu();
     void removeTransactionMenu();
     void calculateProcentOfMenu();

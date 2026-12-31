@@ -122,7 +122,7 @@ public:
     int setHighestUsedId();
 
     void showAllTransactions() const;
-    void seeSpecificTransaction(std::vector<Transaction>::iterator it) const;
+    const Transaction* seeSpecificTransactionById(int id) const;
 
     ///////////// Find Transaction By ///////////////////////
     template <typename FindHow>

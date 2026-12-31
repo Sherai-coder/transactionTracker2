@@ -27,20 +27,18 @@ void Menu::mainMenu()
     while (true)
     {
         cout<<"1. Show all transactions."<<endl;
-        cout<<"2. See specific transaction."<<endl;
+        cout<<"2. See transaction by Id."<<endl;
         cout<<"3. Add transaction."<<endl;
-        cout<<"4. Search transactions by:"<<endl;
-        cout<<"5. Make calculations."<<endl;
-        cout<<"6. Make specific calculations."<<endl;
-        cout<<"7. Calculate percent of each expenses."<<endl;
-        cout<<"8. Modify transaction."<<endl;
-        cout<<"9. Remove transaction."<<endl;
-        cout<<"10. Calculate percent of."<<endl;
-        cout<<"11. Monthly report."<<endl;
-        cout<<"12. Comparison of two months."<<endl;
-        cout<<"13. Checking new."<<endl;
-        cout<<"14. Exit."<<endl;
-        MainMenuOption choice = static_cast<MainMenuOption>(getInt("Choose: ",1,14));
+        cout<<"4. Make calculations."<<endl;
+        cout<<"5. Make specific calculations."<<endl;
+        cout<<"6. Modify transaction."<<endl;
+        cout<<"7. Remove transaction."<<endl;
+        cout<<"8. Calculate percent of."<<endl;
+        cout<<"9. Monthly report."<<endl;
+        cout<<"10. Comparison of two months."<<endl;
+        cout<<"11. Checking new."<<endl;
+        cout<<"12. Exit."<<endl;
+        MainMenuOption choice = static_cast<MainMenuOption>(getInt("Choose: ",1,12));
         switch(choice)
         {
         case MainMenuOption::ShowAllTransactions:
@@ -48,19 +46,14 @@ void Menu::mainMenu()
             showAllTransactionsMenu();
             break;
         }
-        case MainMenuOption::ShowSpecificTransaction:
+        case MainMenuOption::SeeTransactionById:
         {
-            seeSpecificTransactionMenu();
+            seeTransactionByIdMenu();
             break;
         }
         case MainMenuOption::AddTransaction:
         {
             addTransactionMenu();
-            break;
-        }
-        case MainMenuOption::SearchTransactionsBy:
-        {
-            searchTransactionsByMenu();
             break;
         }
         case MainMenuOption::MakeCalculations:
@@ -71,11 +64,6 @@ void Menu::mainMenu()
         case MainMenuOption::MakeSpecificCalculations:
         {
             makeSpecificCalculationsMenu();
-            break;
-        }
-        case MainMenuOption::CalculatePrecentOfEachExpenses:
-        {
-            calculatePrecentOfEachExpensesMenu();
             break;
         }
         case MainMenuOption::ModifyTransaction:
@@ -128,21 +116,14 @@ void Menu::showAllTransactionsMenu()
     transactions.showAllTransactions();
     pause();
 }
-void Menu::seeSpecificTransactionMenu()
+void Menu::seeTransactionByIdMenu()
 {
-    cout<<"How would you like to find transaction to display."<<endl;
-    auto it = findTransactionByMenu();
-    if(!it)
+    const Transaction* transactionPointer = transactions.seeSpecificTransactionById(getInt("Enter id: ",1,10000));
+    if(transactionPointer!=nullptr)
     {
-        pause();
-        return;
+        transactionPointer->showTransaction();
     }
-    if(transactions.isEnd(*it))
-    {
-        pause();
-        return;
-    }
-    transactions.seeSpecificTransaction(*it);
+    else cout<<"There is no transaction with this id."<<endl;
     pause();
 }
 
@@ -221,43 +202,6 @@ void Menu::addTransactionMenu()
     pause();
 }
 
-void Menu::searchTransactionsByMenu()
-{
-    vector<Transaction> result;
-    cout<<"How would you like to search transactions(1.amount, 2.type, 3.category): "<<endl;
-    SearchTransactionsBy choice = static_cast<SearchTransactionsBy>(getInt("Choose: ",1,3));
-    switch(choice)
-    {
-    case SearchTransactionsBy::ByAmount:
-    {
-        result = transactions.showTransactionsByAmount(getDouble("Enter amount: ", 1, 30000));
-        break;
-    }
-    case SearchTransactionsBy::ByType:
-    {
-        result = transactions.showTransactionsByType(getTransactionType("Enter type: "));
-        break;
-    }
-    case SearchTransactionsBy::ByCategory:
-    {
-        result = transactions.showTransactionsByCategory(getCategoryType("Enter category: "));
-        break;
-    }
-    case SearchTransactionsBy::Exit:
-    {
-        cout<<"Return to main menu."<<endl;
-        return;
-    }
-    default:
-        return;
-    }
-    if(result.empty())
-    {
-        cout<<"There is no transaction with this criteria."<<endl;
-    }
-    else transactions.showChoosenTransactions(result);
-    pause();
-}
 
 
 void Menu::makeCalculationsMenu()
@@ -357,6 +301,7 @@ void Menu::makeSpecificCalculationsMenu()
     case ShowSpecificCalculation::Exit:
     {
         cout<<"Back to main menu."<<endl;
+        pause();
         return;
     }
     default:
@@ -366,11 +311,6 @@ void Menu::makeSpecificCalculationsMenu()
     pause();
 }
 
-void Menu::calculatePrecentOfEachExpensesMenu()
-{
-    // transactions.calculateProcentOfExpensesOnCar(Category::car);
-    pause();
-}
 
 void Menu::modifyTransactionMenu()
 {
@@ -382,7 +322,8 @@ void Menu::modifyTransactionMenu()
         pause();
         return;
     }
-
+    system("cls");
+    (*it)->showTransaction();
     cout<<"What would you like to modify: "<<endl;
     cout<<"1. Amount."<<endl;
     cout<<"2. Type."<<endl;
@@ -415,7 +356,7 @@ void Menu::modifyTransactionMenu()
     case ModifyChoices::Exit:
     {
         cout<<"Return to main menu."<<endl;
-        return;
+        break;
     }
     default:
         return;
@@ -438,6 +379,7 @@ void Menu::removeTransactionMenu()
         pause();
         return;
     }
+    (*it)->showTransaction();
     bool resultOfDelate = transactions.removeTransaction(*it);
     if(resultOfDelate)
     {
@@ -553,6 +495,7 @@ void Menu::expensesMenu()
 }
 void Menu::monthlyReportMenu()
 {
+    cout<<"Check month finance report."<<endl;
     MonthlyReport report=transactions.monthFinanceReport(getInt("Choose month: ",1,12),getInt("Choose year: ",1,2100));
     if(report.numberOfTransactions==0)
     {
